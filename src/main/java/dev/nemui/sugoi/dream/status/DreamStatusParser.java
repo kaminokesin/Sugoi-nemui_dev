@@ -77,8 +77,5 @@ public final class DreamStatusParser {
                 throw new IllegalArgumentException("sky は小文字英数字と _ のみ使用できます: " + sky);
             }
         }
-        if (tag.contains(DreamStatusKeys.INSTABILITY) && !tag.contains(DreamStatusKeys.INSTABILITY, Tag.TAG_ANY_NUMERIC)) {
-            throw new IllegalArgumentException("instability(不安定値)は数値で指定してください(例: 20.0d)");
-        }
     }
 }
