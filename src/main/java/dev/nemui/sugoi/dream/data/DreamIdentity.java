@@ -6,7 +6,7 @@ import java.util.UUID;
 /**
  * 「どの夢ディメンションか」を決める同一性ルール。
  * <p>
- * <b>同一性を決めるのは 地形タイプ・カオス値・特殊値・タグ の4つだけ。</b>
+ * <b>同一性を決めるのは 地形タイプ・カオス値・特殊値・タグ・追加の数値ステータス(stats) だけ。</b>
  * sky などの {@link dev.nemui.sugoi.dream.status.DreamStatus}、eventKeys、extras、seed は含めない。
  * そのため、sky がランダムに変わっても、ベースの条件が同じなら必ず同じ夢ディメンションに行き着く。
  * <p>
@@ -22,8 +22,16 @@ public final class DreamIdentity {
      * 同一性を表す文字列キー。
      */
     public static String key(DreamData data) {
-        return data.terrainType() + "|" + data.chaosLevel() + "|" + data.specialLevel()
+        String key = data.terrainType() + "|" + data.chaosLevel() + "|" + data.specialLevel()
                 + "|" + String.join(",", data.tags()); // tags は DreamData 側で整列済み
+        if (!data.stats().isEmpty()) {
+            // 追加の数値ステータス(unstable など)。キー順に整列済み。デフォルト値の項目は保存されない仕様なので、
+            // 「未指定」と「デフォルト値を明示」は同じ夢になる。空なら従来と同じキーのまま(既存の夢IDが変わらない)
+            StringBuilder sb = new StringBuilder("|");
+            data.stats().forEach((k, v) -> sb.append(k).append('=').append(v).append(','));
+            key += sb;
+        }
+        return key;
     }
 
     /**
