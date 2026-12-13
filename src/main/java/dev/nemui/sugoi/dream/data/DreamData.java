@@ -6,30 +6,29 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.*;
 
 /**
- * 夢の世界(ディメンション)の「設計図」となるステータスデータ。
- * <p>
- * ベッド側の計算ロジックは、最終的にこのレコードを作って
- * {@code DreamDimensionManager} に渡すだけでよい。
+ * 夢の世界(ディメンション)の「設計図」となるデータ。夢の同一性(どの夢か)を決める条件がここに入る。
  *
- * <h3>項目を増やしたいとき</h3>
- * <ol>
- *   <li>簡単に済ませたい → {@link #extras()} に文字列で入れる(コード変更不要)。</li>
- *   <li>型付きの項目が欲しい → レコードに引数を足し、{@link #CODEC} に
- *       {@code optionalFieldOf(名前, デフォルト値)} で追加する。
- *       <b>必ず optionalFieldOf を使うこと</b>(既存セーブの夢データが読めなくなるのを防ぐため)。</li>
- * </ol>
+ * <h3>項目の種類と、増やし方</h3>
+ * <ul>
+ *   <li><b>数値ステータスを増やす</b>(例: 不安定値 unstable) → このクラスは変更不要。
+ *       {@code DreamOptions} に1行足すだけで、{@link #stats()} に入る(手順は README_STATS.md)。</li>
+ *   <li>入れ替わってよい値(sky など) → DreamStatus 側(同一性に入らない)。</li>
+ *   <li>型付きの専用項目 → レコードに引数を足し、{@link #CODEC} に
+ *       {@code optionalFieldOf(名前, デフォルト値)} で追加する(<b>fieldOf は不可</b>。既存セーブが読めなくなる)。</li>
+ * </ul>
  *
  * @param terrainType  地形ベースの種類。DreamTerrainRegistry に登録されたIDを指定する
  * @param chaosLevel   カオス値。高いほど地形が荒れ、特殊な夢ブロックが混ざる(0以上。上限は設けない)
  * @param specialLevel 特殊値。高いほど特殊な建造物・植物が出やすい(0以上。上限は設けない)
- * @param tags         特定の建造物やイベントのトリガーになる文字列(例: "nightmare")
- * @param eventKeys    イベント専用の文字列(例: "dream_blessing")。tags と同様に扱えるが用途を分けるための別枠
- * @param extras       将来拡張用の汎用キー/値。コード変更なしで項目を足したいときに使う
+ * @param tags         特定の建造物やイベントのトリガーになる文字列(ベースタグ。例: "candy_land")
+ * @param eventKeys    イベント専用の文字列(例: "dream_blessing")
+ * @param extras       文字列の汎用キー/値(同一性には含まれない)
+ * @param stats        追加の数値ステータス(例: unstable=20.0)。<b>同一性に含まれる</b>。デフォルト値の項目は保存されない
  * @param seed         この夢固有のシード。0 の場合は生成時に夢IDから自動決定される
  */
 public record DreamData(String terrainType, int chaosLevel, int specialLevel,
                         Set<String> tags, Set<String> eventKeys,
-                        Map<String, String> extras, long seed) {
+                        Map<String, String> extras, Map<String, Double> stats, long seed) {
 
     /**
      * 未知の地形IDが来たときのフォールバック先。
@@ -38,7 +37,6 @@ public record DreamData(String terrainType, int chaosLevel, int specialLevel,
 
     /**
      * ワールド保存(NBT)とジェネレーター設定の両方で使う Codec。
-     * 新しい項目は optionalFieldOf で足すこと。
      */
     public static final Codec<DreamData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.STRING.optionalFieldOf("terrain_type", DEFAULT_TERRAIN).forGetter(DreamData::terrainType),
@@ -47,12 +45,12 @@ public record DreamData(String terrainType, int chaosLevel, int specialLevel,
             Codec.STRING.listOf().optionalFieldOf("tags", List.of()).forGetter(d -> List.copyOf(d.tags())),
             Codec.STRING.listOf().optionalFieldOf("event_keys", List.of()).forGetter(d -> List.copyOf(d.eventKeys())),
             Codec.unboundedMap(Codec.STRING, Codec.STRING).optionalFieldOf("extras", Map.of()).forGetter(DreamData::extras),
+            Codec.unboundedMap(Codec.STRING, Codec.DOUBLE).optionalFieldOf("stats", Map.of()).forGetter(DreamData::stats),
             Codec.LONG.optionalFieldOf("seed", 0L).forGetter(DreamData::seed)
     ).apply(instance, DreamData::fromCodec));
 
     /**
-     * コンパクトコンストラクタ。値の正規化(小文字化・負数の切り上げ・不変化)をここで一括で行う。
-     * これにより、どこで作った DreamData でも同じ内容なら equals で一致する。
+     * 値の正規化(小文字化・負数の切り上げ・整列・不変化)。同じ内容なら必ず equals で一致する。
      */
     public DreamData {
         terrainType = (terrainType == null || terrainType.isBlank())
@@ -62,12 +60,15 @@ public record DreamData(String terrainType, int chaosLevel, int specialLevel,
         tags = freeze(tags);
         eventKeys = freeze(eventKeys);
         extras = extras == null ? Map.of() : Collections.unmodifiableMap(new TreeMap<>(extras));
+        TreeMap<String, Double> sortedStats = new TreeMap<>();
+        if (stats != null) stats.forEach((k, v) -> sortedStats.put(k.trim().toLowerCase(Locale.ROOT), v));
+        stats = Collections.unmodifiableMap(sortedStats);
     }
 
     private static DreamData fromCodec(String terrain, int chaos, int special,
                                        List<String> tags, List<String> eventKeys,
-                                       Map<String, String> extras, long seed) {
-        return new DreamData(terrain, chaos, special, new TreeSet<>(tags), new TreeSet<>(eventKeys), extras, seed);
+                                       Map<String, String> extras, Map<String, Double> stats, long seed) {
+        return new DreamData(terrain, chaos, special, new TreeSet<>(tags), new TreeSet<>(eventKeys), extras, stats, seed);
     }
 
     private static Set<String> freeze(Collection<String> source) {
@@ -84,7 +85,8 @@ public record DreamData(String terrainType, int chaosLevel, int specialLevel,
      * 簡易生成用ファクトリ。例: DreamData.of("floating_islands", 40, 10, "candy_land")
      */
     public static DreamData of(String terrainType, int chaos, int special, String... tags) {
-        return new DreamData(terrainType, chaos, special, Set.of(tags), Set.of(), Map.of(), 0L);
+        return new DreamData(terrainType, chaos, special, new TreeSet<>(Arrays.asList(tags)),
+                Set.of(), Map.of(), Map.of(), 0L);
     }
 
     /**
@@ -95,7 +97,7 @@ public record DreamData(String terrainType, int chaosLevel, int specialLevel,
         return s == 0L ? 1L : s;
     }
 
-    // ---- 判定用ヘルパー(ルール側の if 文を読みやすくするため) ----
+    // ---- 判定用ヘルパー ----
 
     public boolean hasTag(String tag) {
         return tags.contains(tag.toLowerCase(Locale.ROOT));
@@ -123,24 +125,55 @@ public record DreamData(String terrainType, int chaosLevel, int specialLevel,
         return extras.getOrDefault(key, defaultValue);
     }
 
+    /**
+     * 追加の数値ステータスを読む。未指定(=デフォルト値のまま)なら defaultValue。例: data.stat("unstable", 0.0)
+     */
+    public double stat(String key, double defaultValue) {
+        return stats.getOrDefault(key.toLowerCase(Locale.ROOT), defaultValue);
+    }
+
     // ---- 変更版を返すメソッド(レコードは不変なので新しいインスタンスを返す) ----
 
+    public DreamData withTerrainType(String newTerrain) {
+        return new DreamData(newTerrain, chaosLevel, specialLevel, tags, eventKeys, extras, stats, seed);
+    }
+
+    public DreamData withChaosLevel(int value) {
+        return new DreamData(terrainType, value, specialLevel, tags, eventKeys, extras, stats, seed);
+    }
+
+    public DreamData withSpecialLevel(int value) {
+        return new DreamData(terrainType, chaosLevel, value, tags, eventKeys, extras, stats, seed);
+    }
+
     public DreamData withSeed(long newSeed) {
-        return new DreamData(terrainType, chaosLevel, specialLevel, tags, eventKeys, extras, newSeed);
+        return new DreamData(terrainType, chaosLevel, specialLevel, tags, eventKeys, extras, stats, newSeed);
     }
 
     public DreamData withTags(Collection<String> newTags) {
-        return new DreamData(terrainType, chaosLevel, specialLevel, new TreeSet<>(newTags), eventKeys, extras, seed);
+        return new DreamData(terrainType, chaosLevel, specialLevel, new TreeSet<>(newTags), eventKeys, extras, stats, seed);
     }
 
     public DreamData withEventKeys(Collection<String> newKeys) {
-        return new DreamData(terrainType, chaosLevel, specialLevel, tags, new TreeSet<>(newKeys), extras, seed);
+        return new DreamData(terrainType, chaosLevel, specialLevel, tags, new TreeSet<>(newKeys), extras, stats, seed);
     }
 
     public DreamData withExtra(String key, String value) {
         Map<String, String> copy = new TreeMap<>(extras);
         copy.put(key, value);
-        return new DreamData(terrainType, chaosLevel, specialLevel, tags, eventKeys, copy, seed);
+        return new DreamData(terrainType, chaosLevel, specialLevel, tags, eventKeys, copy, stats, seed);
+    }
+
+    public DreamData withStat(String key, double value) {
+        Map<String, Double> copy = new TreeMap<>(stats);
+        copy.put(key, value);
+        return new DreamData(terrainType, chaosLevel, specialLevel, tags, eventKeys, extras, copy, seed);
+    }
+
+    public DreamData withoutStat(String key) {
+        Map<String, Double> copy = new TreeMap<>(stats);
+        copy.remove(key.toLowerCase(Locale.ROOT));
+        return new DreamData(terrainType, chaosLevel, specialLevel, tags, eventKeys, extras, copy, seed);
     }
 
     /**
@@ -148,6 +181,7 @@ public record DreamData(String terrainType, int chaosLevel, int specialLevel,
      */
     public String describe() {
         return "terrain=" + terrainType + ", chaos=" + chaosLevel + ", special=" + specialLevel
-                + ", tags=" + tags + ", events=" + eventKeys + ", seed=" + seed;
+                + ", tags=" + tags + ", events=" + eventKeys
+                + (stats.isEmpty() ? "" : ", stats=" + stats) + ", seed=" + seed;
     }
 }

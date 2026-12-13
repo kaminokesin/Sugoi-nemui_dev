@@ -22,7 +22,7 @@ import java.util.Set;
  * <h3>使い方</h3>
  * <pre>{@code
  * String sky = status.sky().orElse(null);
- * double instability = status.getDouble(DreamStatusKeys.INSTABILITY, 0.0);
+ * int count = status.getInt("my_count", 0);
  * List<String> events = status.getStringList(DreamStatusKeys.EVENTS);
  * }</pre>
  * 不変オブジェクトで、内部の NBT は出し入れのたびにコピーされる。
