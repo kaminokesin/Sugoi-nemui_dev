@@ -2,10 +2,10 @@ package dev.nemui.sugoi.dream.world;
 
 import dev.nemui.sugoi.dream.data.DreamData;
 import dev.nemui.sugoi.dream.data.DreamEntry;
+import dev.nemui.sugoi.dream.network.DreamSkySync;
 import dev.nemui.sugoi.dream.registry.DreamTerrainRegistry;
 import dev.nemui.sugoi.dream.status.DreamStatus;
 import dev.nemui.sugoi.dream.terrain.DreamTerrain;
-import dev.nemui.sugoi.network.DreamSkySync;
 import dev.nemui.sugoi.sugoinemui;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;

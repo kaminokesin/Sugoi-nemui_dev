@@ -184,7 +184,8 @@ public class DreamChunkGenerator extends ChunkGenerator {
             // ルールごとに別の乱数列にして、ルールの追加・削除が他のルールの結果に影響しにくくする
             random.setFeatureSeed(decorationSeed, index++, 0);
             try {
-                modifier.decorate(new DreamModifier.DecorateContext(level, dreamData, random, origin));
+                modifier.decorate(new DreamModifier.DecorateContext(level, dreamData, random, origin,
+                        (x, z) -> terrain.surfaceY(context, x, z)));
             } catch (RuntimeException e) {
                 // 1つのルールのバグでワールド生成全体を止めないようにする
                 sugoinemui.LOGGER.error("[Dream] ルール '{}' の decorate で例外が発生しました", modifier.id(), e);

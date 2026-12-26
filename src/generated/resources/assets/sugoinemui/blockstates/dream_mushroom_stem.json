@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "sugoinemui:block/dream_mushroom_stem_bottom"
+    },
+    "half=upper": {
+      "model": "sugoinemui:block/dream_mushroom_stem_top"
+    }
+  }
+}

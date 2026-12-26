@@ -2,6 +2,7 @@ package dev.nemui.sugoi.dream.registry;
 
 import com.mojang.serialization.MapCodec;
 import dev.nemui.sugoi.dream.block.DreamBlocks;
+import dev.nemui.sugoi.dream.block.entity.DreamBlockEntities;
 import dev.nemui.sugoi.dream.item.DreamItems;
 import dev.nemui.sugoi.dream.world.DreamChunkGenerator;
 import dev.nemui.sugoi.sugoinemui;
@@ -41,6 +42,7 @@ public final class DreamRegistries {
     public static void register(IEventBus modEventBus) {
         CHUNK_GENERATORS.register(modEventBus);
         DreamBlocks.register(modEventBus);
+        DreamBlockEntities.register(modEventBus);
         DreamItems.register(modEventBus);
         DreamEntityTypes.register(modEventBus);
         DreamCreativeTabs.register(modEventBus);

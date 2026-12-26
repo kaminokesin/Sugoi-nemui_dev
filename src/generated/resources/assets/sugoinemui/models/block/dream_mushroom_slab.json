@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "sugoinemui:block/dream_mushroom_block",
+    "side": "sugoinemui:block/dream_mushroom_block",
+    "top": "sugoinemui:block/dream_mushroom_block"
+  }
+}

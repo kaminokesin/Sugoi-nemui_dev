@@ -30,23 +30,18 @@ import java.util.regex.Pattern;
  * キーの順序・一部の省略は自由。日本語の別名(カオス、特殊など)も使える(SNBTでは "…" で囲む)。
  */
 public final class DreamOptions {
-    private DreamOptions() {
-    }
+    private DreamOptions() {}
 
-    /**
-     * ベースタグとして使える文字(小文字英数字と _)。
-     */
+    /** ベースタグとして使える文字(小文字英数字と _)。 */
     private static final Pattern TAG_PATTERN = Pattern.compile("[a-z0-9_]+");
 
-    /**
-     * タグ引数に「タグなし」を指定する特別な値。
-     */
+    /** タグ引数に「タグなし」を指定する特別な値。 */
     public static final String NO_TAG = "none";
 
     /**
      * Tab補完に出す「ベースタグ」の候補。★ 新しいベースタグを足したらここにも足すと補完に出る(任意)。
      */
-    public static final List<String> SUGGESTED_BASE_TAGS = List.of(NO_TAG, "candy_land", "ancient_ruins", "nightmare");
+    public static final List<String> SUGGESTED_BASE_TAGS = List.of(NO_TAG, "candy_land", "ancient_ruins", "nightmare", "giant_tower");
 
     /**
      * 数値ステータス1項目の定義。
@@ -59,8 +54,7 @@ public final class DreamOptions {
      * @param aliases      別名(日本語など)
      */
     public record NumericDef(String key, double defaultValue, double min, boolean integer,
-                             BiFunction<DreamData, Double, DreamData> applier, List<String> aliases) {
-    }
+                             BiFunction<DreamData, Double, DreamData> applier, List<String> aliases) {}
 
     private static final Map<String, NumericDef> NUMERIC = new LinkedHashMap<>();
     private static final Map<String, String> ALIAS_TO_KEY = new HashMap<>();
@@ -82,9 +76,7 @@ public final class DreamOptions {
         // stat("unstable", 0.0, 0.0, "不安定値");
     }
 
-    /**
-     * 追加の数値ステータスを登録する(DreamData#stats に入る。デフォルト値と同じ値は保存しない)。
-     */
+    /** 追加の数値ステータスを登録する(DreamData#stats に入る。デフォルト値と同じ値は保存しない)。 */
     private static void stat(String key, double defaultValue, double min, String... aliases) {
         numeric(key, defaultValue, min, false, (d, v) ->
                 v == defaultValue ? d.withoutStat(key) : d.withStat(key, v), aliases);
@@ -110,8 +102,7 @@ public final class DreamOptions {
      * @param status      {…} に含まれた「同一性に入らない値」(sky など)。無ければ null = 保存済みの値を変えない
      * @param unknownKeys status のうち、コードが未対応のキー(保持されるが何も起こさない)
      */
-    public record Result(DreamData data, @Nullable DreamStatus status, List<String> unknownKeys) {
-    }
+    public record Result(DreamData data, @Nullable DreamStatus status, List<String> unknownKeys) {}
 
     /**
      * コマンド引数を解析する。
@@ -178,9 +169,7 @@ public final class DreamOptions {
     //  Tab補完用
     // =====================================================================
 
-    /**
-     * {…} の記入例(Tab補完の候補)。登録済みの数値ステータスから自動で作られる。
-     */
+    /** {…} の記入例(Tab補完の候補)。登録済みの数値ステータスから自動で作られる。 */
     public static List<String> optionSamples() {
         List<String> samples = new ArrayList<>();
         samples.add("{}");

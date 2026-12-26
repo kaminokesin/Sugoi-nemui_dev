@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "sugoinemui:block/dream_mushroom_slab"
+    },
+    "type=double": {
+      "model": "sugoinemui:block/dream_mushroom_block"
+    },
+    "type=top": {
+      "model": "sugoinemui:block/dream_mushroom_slab_top"
+    }
+  }
+}
