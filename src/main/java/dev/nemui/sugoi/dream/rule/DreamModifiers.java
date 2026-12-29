@@ -3,6 +3,10 @@ package dev.nemui.sugoi.dream.rule;
 import dev.nemui.sugoi.dream.data.DreamData;
 import dev.nemui.sugoi.dream.rule.DreamModifier.DecorateContext;
 import dev.nemui.sugoi.dream.rule.DreamModifier.EnterContext;
+import dev.nemui.sugoi.dream.structure.DreamStructurePlacer;
+import dev.nemui.sugoi.dream.structure.DreamStructureRegistry;
+import dev.nemui.sugoi.dream.structure.DreamStructureSpec;
+import dev.nemui.sugoi.sugoinemui;
 
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -80,6 +84,25 @@ public final class DreamModifiers {
          */
         public Builder decorate(Consumer<DecorateContext> action) {
             this.decorate = action;
+            return this;
+        }
+
+        /**
+         * このルールの条件を満たす夢に、登録済みの構造物(.nbt)を生成する。
+         * 構造物は DreamStructureRegistry に登録した id で指定する(登録は DreamContent#registerStructures)。
+         * 他の decorate / structure と併用でき、書いた順に実行される。
+         * <b>priority は大きめ(900程度)にする</b>と、他の飾り付け(花・ブロック散布)より後に置かれ、構造物が上書きされない。
+         */
+        public Builder structure(String structureId) {
+            Consumer<DecorateContext> action = ctx -> {
+                DreamStructureSpec spec = DreamStructureRegistry.find(structureId);
+                if (spec == null) {
+                    sugoinemui.LOGGER.error("[Dream] 未登録の構造物 id です: {}", structureId);
+                    return;
+                }
+                DreamStructurePlacer.placeInChunk(ctx, spec);
+            };
+            this.decorate = this.decorate == null ? action : this.decorate.andThen(action);
             return this;
         }
 

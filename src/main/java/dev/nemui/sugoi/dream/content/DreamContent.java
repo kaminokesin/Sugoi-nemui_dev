@@ -3,6 +3,8 @@ package dev.nemui.sugoi.dream.content;
 import dev.nemui.sugoi.dream.registry.DreamRuleRegistry;
 import dev.nemui.sugoi.dream.registry.DreamTerrainRegistry;
 import dev.nemui.sugoi.dream.rule.DreamModifiers;
+import dev.nemui.sugoi.dream.structure.DreamStructureRegistry;
+import dev.nemui.sugoi.dream.structure.DreamStructureSpec;
 import dev.nemui.sugoi.dream.terrain.impl.CavesTerrain;
 import dev.nemui.sugoi.dream.terrain.impl.FlatVoidTerrain;
 import dev.nemui.sugoi.dream.terrain.impl.FloatingIslandsTerrain;
@@ -37,6 +39,7 @@ public final class DreamContent {
         if (bootstrapped) return;
         bootstrapped = true;
         registerTerrains();
+        registerStructures();
         registerRules();
     }
 
@@ -49,6 +52,35 @@ public final class DreamContent {
         DreamTerrainRegistry.register("flat_void", new FlatVoidTerrain());
         DreamTerrainRegistry.register("caves", new CavesTerrain());
         // 例: DreamTerrainRegistry.register("candy_hills", new CandyHillsTerrain());
+    }
+
+    // =====================================================================
+    //  構造物(.nbt)の登録 ← ストラクチャーブロックで保存した構造物はここに足す
+    //  .nbt の置き場所: src/main/resources/data/sugoinemui/structure/<名前>.nbt
+    //  登録した id を、registerRules() のルールで .structure("id") と指定すると生成される。
+    //  詳しくは README_STRUCTURE.md
+    // =====================================================================
+    private static void registerStructures() {
+        // ---- 見本1: 1枚の .nbt を置く塔 ----
+        DreamStructureRegistry.register(DreamStructureSpec.builder("sample_tower")
+                .piece("sample_tower")                    // data/sugoinemui/structure/sample_tower.nbt
+                .spacing(6).separation(2).chance(0.8)     // 6チャンク四方に最大1つ、80%の区画に存在
+                .yOffset(-1)                              // 床を地面に1ブロック埋める
+                .build());
+
+        // ---- 見本2: 4枚のタイルを並べた巨大構造物(2x2) ----
+        // 巨大構造物はストラクチャーブロックの上限(48ブロック)を超えるため、複数の .nbt に分けて並べる。
+        // 各 piece の (x, y, z) は構造物の原点からの相対位置(回転・反転前)。ここでは 7x9x7 のタイルを2x2に並べている。
+        DreamStructureRegistry.register(DreamStructureSpec.builder("sample_big")
+                .piece("sample_tower", 0, 0, 0, 7, 9, 7)   // 最後の3つはサイズ(任意。指定すると読み込みが軽くなる)
+                .piece("sample_tower", 7, 0, 0, 7, 9, 7)
+                .piece("sample_tower", 0, 0, 7, 7, 9, 7)
+                .piece("sample_tower", 7, 0, 7, 7, 9, 7)
+                .spacing(10).separation(3).chance(1.0)
+                .yMode(DreamStructureSpec.YMode.SURFACE_LOWEST) // 斜面で浮かないよう、一番低い地表に合わせる
+                .yOffset(-1)
+                .replace(DreamStructureSpec.ReplaceMode.CARVE)  // 内部の空気も書き込む(地形を削って空洞にする)
+                .build());
     }
 
     // =====================================================================
@@ -216,8 +248,16 @@ public final class DreamContent {
                     ctx.player().displayClientMessage(Component.literal("穏やかな夢の祝福を受けた"), true);
                 })
                 .build());
-    }
 
+        // ---- ルール7: タグ "giant_tower" で、巨大な塔(構造物 .nbt)が生成される ----------
+        //     priority を大きくして、他の飾り付け(花・散布ブロック)より後に置く
+        DreamRuleRegistry.register(DreamModifiers.builder("giant_tower")
+                .priority(900)
+                .hasTag("giant_tower")
+                .structure("sample_big")
+                .build());
+    }
+    
     /**
      * 2Dのローカル座標 (u, v) を、指定した水平方向の向き (facing) に応じて
      * ワールド座標の水平オフセット (dx, dz) へ回転変換するヘルパーメソッド。

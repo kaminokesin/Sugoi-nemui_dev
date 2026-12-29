@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "sugoinemui:block/dream_mushroom_block"
+  }
+}

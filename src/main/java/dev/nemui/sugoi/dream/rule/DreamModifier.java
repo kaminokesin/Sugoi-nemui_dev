@@ -11,6 +11,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.function.IntBinaryOperator;
+
 /**
  * 【拡張ポイント②】生成ルール・建造物・イベントの「if文1つ分」。
  * <p>
@@ -23,34 +25,22 @@ import org.jetbrains.annotations.Nullable;
  */
 public interface DreamModifier {
 
-    /**
-     * ルールの一意なID(重複不可)。ログ表示にも使う。
-     */
+    /** ルールの一意なID(重複不可)。ログ表示にも使う。 */
     String id();
 
-    /**
-     * 適用順。小さいほど先。デフォルト1000。地形に近い処理ほど小さい値にする。
-     */
+    /** 適用順。小さいほど先。デフォルト1000。地形に近い処理ほど小さい値にする。 */
     default int priority() {
         return 1000;
     }
 
-    /**
-     * この夢にルールを適用するか。DreamData の値・タグなどで判定する。
-     */
+    /** この夢にルールを適用するか。DreamData の値・タグなどで判定する。 */
     boolean appliesTo(DreamData data);
 
-    /**
-     * チャンクの飾り付け。デフォルトは何もしない。
-     */
-    default void decorate(DecorateContext ctx) {
-    }
+    /** チャンクの飾り付け。デフォルトは何もしない。 */
+    default void decorate(DecorateContext ctx) {}
 
-    /**
-     * プレイヤーが夢に入った直後のイベント。デフォルトは何もしない。
-     */
-    default void onPlayerEnter(EnterContext ctx) {
-    }
+    /** プレイヤーが夢に入った直後のイベント。デフォルトは何もしない。 */
+    default void onPlayerEnter(EnterContext ctx) {}
 
     /**
      * 飾り付け時に渡される情報。
@@ -63,12 +53,18 @@ public interface DreamModifier {
      * @param data        この夢のステータス
      * @param random      このチャンク・このルール専用の決定的な乱数
      * @param chunkOrigin 対象チャンクの南西下端(Yはワールド最下端)
+     * @param terrainSurfaceY 地形の高さ関数(x, z → 最上部の固体のY。地面が無ければ最低Y-1)。
+     *                    チャンクの外の座標でも使える(ワールドの実ブロックではなく地形の計算式から求める)
      */
-    record DecorateContext(WorldGenLevel level, DreamData data, RandomSource random, BlockPos chunkOrigin) {
+    record DecorateContext(WorldGenLevel level, DreamData data, RandomSource random, BlockPos chunkOrigin,
+                           IntBinaryOperator terrainSurfaceY) {
 
-        /**
-         * 確率 p(0.0〜1.0)で true。
-         */
+        /** 任意の座標の地形の高さ(最上部の固体のY)。隣のチャンクや遠方の座標でも使える。地面が無ければ最低Y-1。 */
+        public int terrainSurfaceY(int x, int z) {
+            return terrainSurfaceY.applyAsInt(x, z);
+        }
+
+        /** 確率 p(0.0〜1.0)で true。 */
         public boolean chance(double p) {
             return random.nextDouble() < p;
         }
@@ -86,9 +82,7 @@ public interface DreamModifier {
             return new BlockPos(x, y, z);
         }
 
-        /**
-         * クライアントへ通知する通常のブロック設置。
-         */
+        /** クライアントへ通知する通常のブロック設置。 */
         public void setBlock(BlockPos pos, BlockState state) {
             level.setBlock(pos, state, Block.UPDATE_CLIENTS);
         }
@@ -101,6 +95,5 @@ public interface DreamModifier {
      * @param level  夢のワールド
      * @param data   この夢のステータス
      */
-    record EnterContext(ServerPlayer player, ServerLevel level, DreamData data) {
-    }
+    record EnterContext(ServerPlayer player, ServerLevel level, DreamData data) {}
 }

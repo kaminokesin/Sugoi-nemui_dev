@@ -1,6 +1,6 @@
 package dev.nemui.sugoi.dream.event;
 
-import dev.nemui.sugoi.network.DreamSkySync;
+import dev.nemui.sugoi.dream.network.DreamSkySync;
 import dev.nemui.sugoi.sugoinemui;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
